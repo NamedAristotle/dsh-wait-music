@@ -1,0 +1,9 @@
+# dsh-wait-music：等待时自动播放音乐
+# audioFile 默认解析到 %USERPROFILE%\Music\dsh-wait-music\wait-music.mp3；
+# 也可以在此 config 中显式设置 audioFile 为自己的音频绝对路径。
+- insert:
+    - id: dsh-wait-music
+      name: dsh-wait-music
+      config:
+        enabled: true
+        volume: 0.45

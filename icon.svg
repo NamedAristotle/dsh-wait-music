@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Vinyl record with a music note">
+  <defs>
+    <radialGradient id="disc" cx="42%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#4b5bd6"/>
+      <stop offset="0.58" stop-color="#1b2465"/>
+      <stop offset="1" stop-color="#0d1130"/>
+    </radialGradient>
+    <linearGradient id="note" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff3a6"/>
+      <stop offset="1" stop-color="#ff9d6c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="64" cy="64" r="61" fill="url(#disc)"/>
+  <g fill="none" stroke="#8f9cf5" stroke-opacity=".45">
+    <circle cx="64" cy="64" r="51" stroke-width="1.5"/>
+    <circle cx="64" cy="64" r="42" stroke-width="1.2"/>
+    <circle cx="64" cy="64" r="33" stroke-width="1"/>
+  </g>
+  <circle cx="64" cy="64" r="23" fill="#f4f5ff"/>
+  <circle cx="64" cy="64" r="8" fill="#ffb866"/>
+  <circle cx="64" cy="64" r="3" fill="#222b70"/>
+  <g fill="url(#note)">
+    <path d="M52 39h31v9H52z"/>
+    <path d="M75 39h8v42h-8z"/>
+    <ellipse cx="69" cy="83" rx="13" ry="8" transform="rotate(-18 69 83)"/>
+  </g>
+</svg>

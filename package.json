@@ -1,0 +1,52 @@
+{
+  "name": "dsh-wait-music",
+  "version": "1.0.0",
+  "description": "等待时自动播放音乐：当 DSH 需要你批准权限或回答问题、选择选项时循环播放本地音乐，在你回应后自动停止。音乐可自行替换。",
+  "author": "NamedAristotle",
+  "license": "MIT",
+  "homepage": "https://github.com/NamedAristotle/dsh-wait-music#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NamedAristotle/dsh-wait-music.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NamedAristotle/dsh-wait-music/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "notification",
+    "music",
+    "reminder"
+  ],
+  "engines": {
+    "node": ">=22.5"
+  },
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "player.ps1",
+    "cordis.patch.yml",
+    "README.md",
+    "docs",
+    "locale",
+    "icon.svg",
+    "LICENSE",
+    "CHANGELOG.md",
+    "GITHUB_UPLOAD.md",
+    "package.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
