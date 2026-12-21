@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-wait-music",
-    "description": "等待时自动播放音乐：DSH 需要你批准权限或回答选项时循环播放本地音乐，回答、批准或取消后自动停止。默认曲目为 Rick Astley《Never Gonna Give You Up》，可自行替换；音频文件不随仓库分发。",
+    "description": "装完即用：DSH 需要你批准或回答时循环播放音乐，处理后自动停止。已自备默认歌曲时循环播放 Rick Astley《Never Gonna Give You Up》；未放歌曲时自动回退到 Windows 内置提示音，无需配置。音频可替换。",
     "detail": "docs/DETAIL.md"
   }
 }

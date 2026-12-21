@@ -26,7 +26,7 @@ github:NamedAristotle/dsh-wait-music
 dsh plugin --profile desktop add github:NamedAristotle/dsh-wait-music
 ```
 
-安装后请自备一份合法获得的《Never Gonna Give You Up》音频，放到默认路径：
+安装后即可使用：如果下面这个默认路径里没有文件，插件会自动回退到 Windows 自带提示音，不需要先做任何配置。想听默认曲目 Rick Astley《Never Gonna Give You Up》，把自备的合法音频放到：
 
 ```text
 %USERPROFILE%\Music\dsh-wait-music\wait-music.mp3

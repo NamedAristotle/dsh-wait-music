@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "dsh-wait-music",
-    "description": "Loop local music while DSH waits for your approval or answer, and stop when you respond. The default track is Rick Astley's Never Gonna Give You Up and can be replaced; the audio file is not bundled.",
+    "description": "Works out of the box: loop music while DSH waits for your approval or answer, and stop when you respond. It plays your copy of the default track if present, otherwise automatically falls back to a built-in Windows notification sound. No setup needed; replace the audio anytime.",
     "detail": "docs/DETAIL.md"
   }
 }

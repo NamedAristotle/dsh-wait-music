@@ -42,8 +42,11 @@ if ($parentPid -gt 0) {
 
 try {
   # mpegvideo is the MCI device Windows uses for MP3 playback on desktop.
-  # The alias is local to this short-lived process.
-  [void](Invoke-Mci ('open "' + $file + '" type mpegvideo alias dshAnthem'))
+  # waveaudio handles the built-in Windows WAV fallback. The alias is local to
+  # this short-lived process.
+  $extension = [System.IO.Path]::GetExtension($file).ToLowerInvariant()
+  if ($extension -eq '.wav') { $deviceType = 'waveaudio' } else { $deviceType = 'mpegvideo' }
+  [void](Invoke-Mci ('open "' + $file + '" type ' + $deviceType + ' alias dshAnthem'))
   $opened = $true
   if ($volumeText) {
     $volume = 0
@@ -53,14 +56,26 @@ try {
       [void](Invoke-Mci ('setaudio dshAnthem volume to ' + $volume) -Quiet)
     }
   }
-  [void](Invoke-Mci 'play dshAnthem repeat')
+  # mpegvideo supports the MCI repeat flag; waveaudio on Windows 11 does not
+  # (MCI error 259), so WAV fallback is replayed by checking its playback mode.
+  $manualLoop = $false
+  if ($deviceType -eq 'waveaudio') {
+    [void](Invoke-Mci 'play dshAnthem from 0')
+    $manualLoop = $true
+  } else {
+    [void](Invoke-Mci 'play dshAnthem repeat')
+  }
   [Console]::Out.WriteLine('PLAYING')
   [Console]::Out.Flush()
 
   while ($true) {
-    Start-Sleep -Milliseconds 250
+    Start-Sleep -Milliseconds 200
     if ($parent -ne $null -and $parent.HasExited) { break }
     if ($stopFile -and [System.IO.File]::Exists($stopFile)) { break }
+    if ($manualLoop) {
+      $mode = (Invoke-Mci 'status dshAnthem mode').Trim().ToLowerInvariant()
+      if ($mode -ne 'playing') { [void](Invoke-Mci 'play dshAnthem from 0') }
+    }
   }
 } catch {
   [Console]::Error.WriteLine($_.Exception.Message)

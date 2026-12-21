@@ -1,7 +1,7 @@
 {
   "name": "dsh-wait-music",
-  "version": "1.0.0",
-  "description": "等待时自动播放音乐：当 DSH 需要你批准权限或回答问题、选择选项时循环播放本地音乐，在你回应后自动停止。音乐可自行替换。",
+  "version": "1.1.0",
+  "description": "装完即用：DSH 等待批准或回答时循环播放本地音乐，回应后自动停止；默认找指定歌曲，没放歌曲时自动回退到 Windows 内置提示音。",
   "author": "NamedAristotle",
   "license": "MIT",
   "homepage": "https://github.com/NamedAristotle/dsh-wait-music#readme",

@@ -1,41 +1,31 @@
 # dsh-wait-music
 
-当 DeepSeek Harness 需要人工介入时，循环播放你的本地音乐；在你回答、批准、拒绝或取消后自动停止。
+**装完即用。** 当 DeepSeek Harness 需要你批准权限、回答问题或选择选项时循环播放音乐；在你回答、批准、拒绝、取消或超时后自动停止。
 
-- 插件名 / 包名 / GitHub 仓库名：`dsh-wait-music`
-- 平台：Windows 10/11
-- 安装：在 DSH **添加插件** 中输入 `https://github.com/NamedAristotle/dsh-wait-music` 或 `github:NamedAristotle/dsh-wait-music`
-- 许可证：MIT（仅代码与文档）
+## 三步开始
 
-## 首次使用：默认音乐与替换
+1. 打开 DSH 的 **Plugins → Add plugin / 添加插件**。
+2. 输入 `https://github.com/NamedAristotle/dsh-wait-music`（或 `github:NamedAristotle/dsh-wait-music`）。
+3. 点安装并启用即可，**不用先准备音频，也不用改配置**。
 
-默认曲目是 Rick Astley《Never Gonna Give You Up》。本仓库不附带歌曲录音，请自备一份合法获得的音频放到：
+## 开箱即用会听到什么
 
-```text
-%USERPROFILE%\Music\dsh-wait-music\wait-music.mp3
-```
+- 如果 `%USERPROFILE%\Music\dsh-wait-music\wait-music.mp3` 已存在（你自备了默认曲目），循环播放 Rick Astley《Never Gonna Give You Up》。
+- 如果这个文件不存在，自动回退到 Windows 自带通知音 `%WINDIR%\Media\Windows Notify System Generic.wav` 并循环；装完立刻有声。
+- 想听默认原曲：把自备的合法 MP3 放到上面的默认路径即可，无需改配置或重启。
+- 想换歌：替换该文件，或按 id `dsh-wait-music` 在 profile 的 `cordis.patch.yml` 中覆盖 `audioFile` / `volume`。`fallbackAudioFile` 可自定义后备 WAV，设为 `none` 可关闭后备。
 
-也可以换成任意自己的音乐：覆盖这个文件，或在 profile 的 `cordis.patch.yml` 中按 id `dsh-wait-music` 覆盖 `config.audioFile`、`volume` 或 `enabled`。
-
-```yaml
-- id: dsh-wait-music
-  config:
-    enabled: true
-    audioFile: 'D:\Music\my-alert.mp3'
-    volume: 0.45
-```
+仓库只含代码和文档，**不附带 MP3、歌词、封面**；默认曲名仅用于说明默认配置对应的歌曲，与艺人及唱片公司无关联。
 
 ## 覆盖的等待
 
-- `approval/request`：需要权限或确认的工具请求。
+- `approval/request`：权限确认。
 - `user-questions/request`：模型提问、选项选择、计划审阅等。
 
 ## 实现要点
 
-插件以 `prepend: true` 注册两个 Host waterfall 监听器，在外层 `await next()`；因此能准确知道“开始等待”和“等待结束”两个时刻。播放由隐藏的 Windows PowerShell 5.1 子进程通过系统 MCI/winmm 完成，循环用 MCI 的 `repeat`，停止用 stop 文件 + 兜底结束进程。多个并发等待共用一个播放器，最后一个等待结束后才停。进程还有父进程存活看门狗，避免 DSH 意外退出后音乐停不下来。
-
-诊断日志默认在 `%USERPROFILE%\.dsh\logs\dsh-wait-music.log`，可用 `logFile` 覆盖。
-
-## 已知边界
-
-仅 Windows；不覆盖登录 / 验证码等 DSH 之外的流程。普通回合结束不播放这首歌。Windows Toast 通道在本机不可用（`0x80073D54`，无包身份），所以本插件不依赖 Toast。仓库只分发插件代码和文档，不含音频文件、歌词或封面；默认曲名仅用于说明默认曲目，本项目与艺人及唱片公司无关联。
+- 以 `prepend: true` 注册两个 Host waterfall 监听器，外层 `await next()`：开始等待时播放，回答/取消/超时后停止。
+- 隐藏的 Windows PowerShell 5.1 子进程通过 MCI/winmm 播放：MP3 用 `repeat`；WAV（包括系统后备音）检测到停播后重新开始，并按 `volume` 生成 PCM16 样本缩放后的临时副本再播放，结束后清理。
+- 多个并发等待共用一个播放器，最后一个结束才停；重载/卸载与 DSH 退出时清理；子进程环境变量经过筛选，不继承凭据。
+- 默认发布版 `volume: 0.45`（旧默认 0.9 的 50%）；诊断日志默认 `%USERPROFILE%\.dsh\logs\dsh-wait-music.log`。
+- 仅 Windows 10/11；不覆盖登录、验证码等 DSH 之外的流程；不依赖 Toast 或浏览器通知。许可证 MIT（代码与文档）。

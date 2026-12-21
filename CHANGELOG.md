@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0] - 2026-12-21
+
+- 开箱即用：首选默认歌曲文件不存在时，自动回退到 Windows 自带通知音 `%WINDIR%\Media\Windows Notify System Generic.wav` 并循环播放，新用户无需先放音频或改配置。
+- 新增 `fallbackAudioFile` 配置：空 = 自动使用 Windows 系统提示音，`none` = 关闭后备，也可指定自己的后备 WAV。
+- PCM16 WAV（包括后备提示音）按 `volume` 缩放临时副本后再播放，因为 MCI `waveaudio` 在 Windows 11 不支持 `setaudio`；WAV 循环改为播放结束后自动重启。
+- README 与插件描述把“装完即用”和最少操作步骤放到最前面。
+
 ## [1.0.0] - 2026-12-21
 
 - 插件更名为 `dsh-wait-music`（显示名、npm 包名、配置 id、GitHub 仓库名统一），仅通过 GitHub 分发，不需要发布 npm。

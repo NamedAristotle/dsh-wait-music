@@ -16,7 +16,7 @@
  * fails with 0x80073D54 on this installation) and the browser autoplay policy.
  */
 import { spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,11 +36,76 @@ function defaultAudioFile() {
   return join(homedir(), 'Music', 'dsh-wait-music', AUDIO_FILENAME)
 }
 
+/** Windows' own notification sounds: used only when the configured audio is absent. */
+const FALLBACK_AUDIO_NAMES = [
+  'Windows Notify System Generic.wav',
+  'Windows Notify.wav',
+  'notify.wav',
+  'chimes.wav',
+]
+function defaultFallbackAudioFile() {
+  const windir = process.env.windir || process.env.WINDIR || 'C:\\Windows'
+  const media = join(windir, 'Media')
+  for (const name of FALLBACK_AUDIO_NAMES) {
+    const candidate = join(media, name)
+    if (existsSync(candidate)) return candidate
+  }
+  return ''
+}
+
+/**
+ * MCI waveaudio ignores setaudio volume on Windows 11 (error 261). Scale the
+ * samples of a PCM16 WAV into a temporary copy so the configured volume still
+ * applies to the built-in fallback sound. Returns false for non-PCM16 WAVs.
+ */
+function writeAttenuatedPcm16Wav(sourceFile, gain, destinationFile) {
+  try {
+    const input = readFileSync(sourceFile)
+    if (input.length < 44 || input.toString('ascii', 0, 4) !== 'RIFF' || input.toString('ascii', 8, 12) !== 'WAVE') return false
+    let format = null
+    let data = null
+    let offset = 12
+    while (offset + 8 <= input.length) {
+      const id = input.toString('ascii', offset, offset + 4)
+      const size = input.readUInt32LE(offset + 4)
+      const start = offset + 8
+      if (id === 'fmt ' && size >= 16) {
+        format = {
+          formatTag: input.readUInt16LE(start),
+          channels: input.readUInt16LE(start + 2),
+          sampleRate: input.readUInt32LE(start + 4),
+          bitsPerSample: input.readUInt16LE(start + 14),
+        }
+      } else if (id === 'data') {
+        data = { start, size: Math.min(size, input.length - start) }
+        break
+      }
+      offset = start + size + (size % 2)
+    }
+    if (!format || !data || format.formatTag !== 1 || format.bitsPerSample !== 16) return false
+    const output = Buffer.from(input)
+    const scale = Math.max(0, Math.min(1, Number(gain) || 0))
+    for (let i = data.start; i + 1 < data.start + data.size; i += 2) {
+      output.writeInt16LE(Math.round(output.readInt16LE(i) * scale), i)
+    }
+    writeFileSync(destinationFile, output)
+    return true
+  } catch {
+    return false
+  }
+}
+
 const DEFAULTS = {
   /** Master switch. */
   enabled: true,
   /** Absolute path of the audio file (MP3 or another MCI-supported format). */
   audioFile: '',
+  /**
+   * Audio used when audioFile does not exist. Empty = auto-detect a built-in
+   * Windows notification WAV so a fresh install still makes sound; 'none'
+   * disables the fallback; any other string is a custom absolute path.
+   */
+  fallbackAudioFile: '',
   /** Playback volume, 0..1. Applied as an MCI setaudio command when supported. */
   volume: 0.45,
   /** Grace period for the graceful stop-file handshake before killing the player. */
@@ -56,6 +121,7 @@ function normalizeConfig(raw) {
   const g = Number(cfg.stopGraceMs)
   cfg.stopGraceMs = Number.isFinite(g) && g > 0 ? Math.min(10000, Math.max(100, Math.floor(g))) : DEFAULTS.stopGraceMs
   cfg.audioFile = typeof cfg.audioFile === 'string' && cfg.audioFile.trim() ? cfg.audioFile.trim() : defaultAudioFile()
+  cfg.fallbackAudioFile = typeof cfg.fallbackAudioFile === 'string' ? cfg.fallbackAudioFile.trim() : ''
   cfg.logFile = typeof cfg.logFile === 'string' ? cfg.logFile.trim() : ''
   return cfg
 }
@@ -150,10 +216,23 @@ export function apply(ctx, rawConfig = {}) {
 
   function startPlayer(reason) {
     if (disposed || pending.size === 0 || active) return
-    const audioFile = resolve(cfg.audioFile)
+    const requestedAudioFile = resolve(cfg.audioFile)
+    let audioFile = requestedAudioFile
+    let usingFallback = false
     if (!existsSync(audioFile)) {
-      log('error', `audio file missing: ${audioFile}`)
-      return
+      const fallbackSetting = cfg.fallbackAudioFile
+      if (fallbackSetting.toLowerCase() === 'none') {
+        log('error', `audio file missing: ${audioFile}; fallback disabled`)
+        return
+      }
+      const fallbackAudio = fallbackSetting ? resolve(fallbackSetting) : defaultFallbackAudioFile()
+      if (!fallbackAudio || !existsSync(fallbackAudio)) {
+        log('error', `audio file missing: ${audioFile}; no fallback audio available`)
+        return
+      }
+      audioFile = fallbackAudio
+      usingFallback = true
+      log('warn', `audio file missing: ${requestedAudioFile}; using fallback: ${fallbackAudio}`)
     }
     if (!existsSync(PLAYER)) {
       log('error', `player script missing: ${PLAYER}`)
@@ -161,6 +240,17 @@ export function apply(ctx, rawConfig = {}) {
     }
     const stamp = `${process.pid}-${Date.now()}-${++spawnSeq}`
     const stopFile = join(tmpdir(), `dsh-wait-music-${stamp}.stop`)
+    let tempAudioFile = ''
+    let sourceAudioFile = audioFile
+    if (audioFile.toLowerCase().endsWith('.wav')) {
+      const scaled = join(tmpdir(), `dsh-wait-music-${stamp}.wav`)
+      if (writeAttenuatedPcm16Wav(audioFile, cfg.volume, scaled)) {
+        tempAudioFile = scaled
+        audioFile = scaled
+      } else {
+        log('warn', `WAV is not PCM16; cannot scale volume, playing original: ${sourceAudioFile}`)
+      }
+    }
     try { rmSync(stopFile, { force: true }) } catch {}
     const powershell = defaultPowerShellPath()
     let proc
@@ -181,11 +271,12 @@ export function apply(ctx, rawConfig = {}) {
       )
     } catch (error) {
       log('error', `could not spawn player: ${String(error)}`)
+      if (tempAudioFile) { try { rmSync(tempAudioFile, { force: true }) } catch {} }
       return
     }
-    const entry = { proc, stopFile, stderr: '' }
+    const entry = { proc, stopFile, tempAudioFile, stderr: '' }
     active = entry
-    log('info', `player-started pid=${proc.pid ?? '?'} reason=${reason} pending=${pending.size} file=${audioFile} volume=${cfg.volume}`)
+    log('info', `player-started pid=${proc.pid ?? '?'} reason=${reason} pending=${pending.size} file=${sourceAudioFile} volume=${cfg.volume}${usingFallback ? ' fallback=true' : ''}${tempAudioFile ? ' volume-scaled-wav=true' : ''}`)
 
     proc.stdout?.setEncoding('utf8')
     proc.stdout?.on('data', (chunk) => {
@@ -205,11 +296,13 @@ export function apply(ctx, rawConfig = {}) {
       log('error', `player process error: ${String(error)}`)
       if (active === entry) active = null
       try { rmSync(stopFile, { force: true }) } catch {}
+      try { if (tempAudioFile) rmSync(tempAudioFile, { force: true }) } catch {}
     })
     proc.once('exit', (code, signal) => {
       log('info', `player-exited pid=${proc.pid ?? '?'} code=${String(code)} signal=${String(signal)} pending=${pending.size}`)
       if (active === entry) active = null
       try { rmSync(stopFile, { force: true }) } catch {}
+      try { if (tempAudioFile) rmSync(tempAudioFile, { force: true }) } catch {}
     })
   }
 
