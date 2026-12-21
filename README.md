@@ -18,7 +18,7 @@
 %USERPROFILE%\Music\dsh-wait-music\wait-music.mp3
 ```
 
-插件默认就从这个路径播放，因此无需在配置里写用户名；本机已经放好了这首歌的一份副本。
+插件默认就从这个路径播放，因此无需在配置里写用户名。维护者本机已经放好了这首歌的一份副本，其他使用者需自备音频。
 
 **换成别的音乐**：把上面路径里的文件替换成你的音频（保持文件名 `wait-music.mp3`），或者在 profile 的 `cordis.patch.yml` 中按 id `dsh-wait-music` 覆盖 `audioFile`：
 

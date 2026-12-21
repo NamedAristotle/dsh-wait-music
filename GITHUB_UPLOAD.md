@@ -48,7 +48,7 @@ dsh plugin --profile desktop add github:NamedAristotle/dsh-wait-music
 - `activity.log`（本地测试诊断日志）；
 - `.git`、`node_modules` 或本机 profile 配置。
 
-发布版默认 `volume` 为 `0.45`（此前 `0.9` 的 50%）。本机的 desktop profile 另有个人音量覆盖 `0.27`（此前 `0.9` 的 30%），这份覆盖只在本机配置里，不会写进 GitHub 仓库。
+发布版默认 `volume` 为 `0.45`（此前 `0.9` 的 50%）。个人可以在自己 profile 的 `cordis.patch.yml` 中按 id `dsh-wait-music` 覆盖音量；这类个人设置不会写进 GitHub 仓库。
 
 ## 检查发布内容
 
